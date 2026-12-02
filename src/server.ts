@@ -1,9 +1,10 @@
-import 'dotenv/config';
-import app from './Kernel/ExpressApp.ts';
+import 'dotenv/config'
+import app from './Kernel/ExpressApp.ts'
+import { loadConfig } from './bootstrap.ts'
 
-const port = Number(process.env.PORT ?? 3000);
+const { http } = loadConfig(process.env)
 
-const localServer = app.listen(port, "0.0.0.0");
+const localServer = app.listen(http.port, http.host)
 
 export default localServer
 

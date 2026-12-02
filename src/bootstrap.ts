@@ -28,10 +28,10 @@ export function loadConfig(env: unknown): AppConfig {
   if (!parsed.success) {
     throw new InvalidConfigError(`Invalid configuration:\n${z.prettifyError(parsed.error)}`);
   }
-  const c = parsed.data;
+  const config = parsed.data;
   return Object.freeze({
-    env: c.NODE_ENV,
-    http: Object.freeze({ host: c.HOST, port: c.PORT }),
-    shutdownTimeoutMs: c.SHUTDOWN_TIMEOUT_MS,
+    env: config.NODE_ENV,
+    http: Object.freeze({ host: config.HOST, port: config.PORT }),
+    shutdownTimeoutMs: config.SHUTDOWN_TIMEOUT_MS,
   });
 }

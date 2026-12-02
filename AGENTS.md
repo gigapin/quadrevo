@@ -2,6 +2,8 @@
 
 ## Mandatory Agent Rules
 
+- Write or modify repository code only when the user explicitly asks for a code change. Requests for reviews or explanations do not authorize implementing fixes.
+- For explanation requests, use prose or standalone examples unrelated to the application's code. Include application-specific code in the response only when the user explicitly asks for it.
 - Keep code comments and branch names independent of internal planning documents. Never include milestone or task IDs, document-specific abbreviations, or section references. Describe the behavior or purpose directly; use branches such as `feat/http-context-validation`. Planning identifiers belong only in local planning documents.
 - Only the user may create commits or push changes. Never run commit or push operations on the user's behalf.
 - Use Italian only when communicating with the user in this terminal. All code and repository content, including comments, messages, documentation, commit messages, and PR text, must be in English. The sole exception is `docs/`: it is ignored by Git, remains local, and may contain Italian. Do not add it to the public repository.
