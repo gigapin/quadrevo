@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { InvalidConfigError, loadConfig } from '../../src/bootstrap.js';
+import { InvalidConfigError, loadConfig } from './config.js';
 
 describe('loadConfig', () => {
   it('applies defaults to an empty environment', () => {

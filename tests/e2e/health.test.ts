@@ -1,7 +1,7 @@
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createHttpServer } from '../../src/Kernel/HttpServer.js';
+import { createHttpServer } from '../../src/core/http/http-server.js';
 
 // Exercise a real server on an ephemeral port using fetch.
 let server: Server;

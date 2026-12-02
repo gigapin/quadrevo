@@ -32,7 +32,7 @@ RUN mkdir -p /app/node_modules && chown -R node:node /app
 USER node
 EXPOSE 3000 9229
 # Avoid `npm run`: npm does not reliably forward SIGTERM to the child process.
-CMD ["node_modules/.bin/tsx", "watch", "src/server.ts"]
+CMD ["node_modules/.bin/tsx", "watch", "src/main.ts"]
 
 # ---------------------------------------------------------------------------
 # deps: reproducible installation from the lockfile
@@ -61,4 +61,4 @@ COPY --from=build --chown=node:node /app/dist ./dist
 
 USER node
 EXPOSE 3000
-CMD ["node", "dist/server.js"]
+CMD ["node", "dist/main.js"]

@@ -6,11 +6,9 @@ This README summarizes the initial scope and explains how to run the available s
 
 ## Current status
 
-The initial scaffold includes configuration validation with Zod, a minimal HTTP server, timeouts and shutdown handling for `SIGTERM`/`SIGINT`, unit and API tests, Docker Compose, and a CI pipeline.
+The Express 5 scaffold serves `GET /health` and a placeholder `GET /api/v1/users`. Unknown routes return a JSON 404. The existing HTTP tests still exercise the original native server, and unit tests cover Zod environment validation.
 
-The only available endpoint is `GET /health`, which returns HTTP `200` with `{"status":"ok"}`. Other requests receive HTTP `404` in Problem Details format.
-
-Express, Prisma, authentication, application persistence, and business features are planned for later milestones. PostgreSQL and Mailpit are already configured for local development; the HTTP scaffold does not use them yet.
+Prisma, authentication, business features, and the production HTTP lifecycle are planned. PostgreSQL and Mailpit are configured for local development.
 
 The npm package, PostgreSQL user, and development database are named `quadrevo`; the test database is `quadrevo_test`. Docker Compose uses the project name `quadrevo-ts`, and local images use the `quadrevo` tag prefix.
 
@@ -20,12 +18,12 @@ Each organization is a tenant and manages its own data:
 
 | Area | Planned features |
 |---|---|
-| Identity and access | Registration, sessions, rotated refresh tokens, roles, permissions, and scoped API tokens |
+| Identity and access | Registration, Argon2id password hashing, short-lived JWT access tokens with `jose`, rotated refresh tokens, roles, permissions, and scoped API tokens |
 | Contacts | Customers and suppliers, Italian tax details, addresses, and payment terms |
 | Accounting | Chart of accounts, double-entry postings, reversals, account statements, and trial balance |
 | Invoicing | Drafts, VAT and total calculations, sequential numbering, finalization, revisions, and credit notes |
 | Payments | Recording receipts, partial allocations across invoices, customer advances, and aging reports |
-| Background processing | Transactional outbox, PostgreSQL job queue, workers, retries, and deduplication |
+| Background processing | PostgreSQL transactional outbox, BullMQ on Redis, workers, retries, and idempotent consumers |
 | Documents and integrations | PDF, FatturaPA XML, XSD validation, SDI provider, statutory document preservation, email, and signed webhooks |
 | Recurring invoices and reports | Scheduled invoice generation, output VAT and revenue reports, and CSV exports |
 | Audit | Append-only records and a hash chain to detect tampering |
@@ -49,34 +47,27 @@ Provider acceptance, SDI outcomes, payment, and preservation have separate state
 
 | Area | Current foundation | Planned evolution |
 |---|---|---|
-| Runtime | Node.js `26.13.1`, TypeScript `6.0.3`, ESM, and strict mode | Versions kept aligned across `.nvmrc`, package metadata, Docker, and CI |
-| HTTP | Native `node:http` server | Express, middleware, Problem Details, and OpenAPI |
-| Validation and logging | Zod and stdout/stderr logging | Pino and request IDs |
+| Runtime | Node.js `26.13.1`, TypeScript `6.0.3`, ESM, npm, `tsx`, and `dotenv` | Versions kept aligned across `.nvmrc`, package metadata, Docker, and CI |
+| HTTP | Express 5 with health and placeholder users routes | Helmet, `cors`, `express-rate-limit` with a Redis store, Problem Details, and OpenAPI 3.1 generated from Zod |
+| Validation and observability | Zod environment validation | Pino with `pino-http`, request IDs, and OpenTelemetry |
 | Persistence | PostgreSQL `18.7` in Docker | Prisma ORM 7, PostgreSQL adapter, and reviewed migrations |
-| Monetary values | Pending implementation | `bigint` for final amounts in cents, `decimal.js` for intermediate calculations |
-| Quality | Vitest, ESLint, TypeScript, and dependency-cruiser | Integration, concurrency, and property-based tests |
-| Local services | Docker Compose and Mailpit | Workers and integration adapters |
+| Jobs and integrations | Docker Compose and Mailpit | BullMQ on Redis, worker processes, and external HTTP adapters using native `fetch` with Cockatiel |
+| Monetary values | — | `bigint` for final amounts in cents, `decimal.js` for intermediate calculations |
+| Quality | Vitest, ESLint, TypeScript, and dependency-cruiser | Supertest, Testcontainers, `fast-check`, Prettier, Lefthook, and commitlint |
 
-Dependencies are composed explicitly in `src/bootstrap.ts` through constructor injection and typed factories. Boundaries are checked with dependency-cruiser:
-
-- `Domain` contains entities and invariants, independent of other application layers, Express, and Prisma.
-- `Application` contains use cases and ports; it depends on the domain and its own abstractions.
-- `Infrastructure` implements persistence and external integrations.
-- `Interface` exposes HTTP controllers and console commands.
-- `Kernel` manages HTTP infrastructure and middleware.
-- `Support` provides shared utilities independent of application layers.
-
-Most of these layers still await implementation. Empty scaffold directories, including `prisma/`, may be absent from a fresh Git checkout.
+Quadrevo follows a modular monolith layout. Each business module groups its HTTP adapters, use cases, domain rules, and repository ports and exposes its public API through `index.ts` when needed. Shared code lives in `src/core/`, while shared persistence and external clients live in `src/infrastructure/`. Dependency-cruiser checks the module boundaries and keeps Express and Prisma out of domain and use-case code. The planned composition root in `src/container.ts` will wire the implementations using explicit dependency injection.
 
 ### Repository layout
 
 | Path | Responsibility |
 |---|---|
-| `src/server.ts` | HTTP startup and graceful shutdown |
-| `src/bootstrap.ts` | Environment validation and dependency composition |
-| `src/Kernel/HttpServer.ts` | Current health endpoint and fallback responses |
-| `tests/Unit/` | Configuration tests |
-| `tests/Api/` | HTTP tests against an ephemeral local server |
+| `src/main.ts`, `src/app.ts` | API entry point and Express app without a listener |
+| `src/config/` | Environment validation and its unit tests |
+| `src/routes/`, `src/middlewares/` | Versioned route aggregation and shared HTTP middleware |
+| `src/modules/` | Business modules, currently the placeholder users route |
+| `src/core/`, `tests/e2e/` | Shared helpers and HTTP tests, including the native server used by the existing health suite |
+| `src/container.ts`, `src/infrastructure/`, `src/jobs/`, `src/worker.ts` | Planned wiring, adapters, job processors, and worker entry point |
+| `prisma/`, `prisma.config.ts`, `scripts/` | Planned schema, migrations, Prisma CLI configuration, and operational scripts |
 | `docker/postgres/init/` | Test database initialization |
 | `.github/` | CI workflow and pull request template |
 | `dist/`, `coverage/`, `node_modules/` | Generated output and dependencies, excluded from Git |
@@ -106,11 +97,7 @@ make check
 
 `make npm c="ci"` installs dependencies from the lockfile into the Linux `node_modules` volume. `make infra` starts PostgreSQL and Mailpit; `make up` also starts the application with automatic restarts through `tsx watch` and the debugger enabled. It can start all three services directly without a preceding `make infra`.
 
-The expected health check response is:
-
-```json
-{"status":"ok"}
-```
+The health check returns `status: "ok"`, process uptime in seconds, and an ISO timestamp.
 
 `make up` starts services in the background. Check readiness with `docker compose ps`; retry the health check after the application starts. Use `make logs` to inspect startup errors. A successful `make check` confirms that type checks, lint, architectural boundaries, and the current test suite pass.
 
@@ -155,15 +142,15 @@ Inside containers, connections use the service names `postgres` and `mailpit`. D
 | `make down` | Stop services while preserving volumes |
 | `make reset` | Stop services and delete volumes, including databases and dependencies |
 
-Alternatively, with the Node.js version specified in `.nvmrc`, run `npm ci`, `npm run dev`, and `npm run check` on the host. Running Node.js directly requires environment variables to be set in the shell: the scaffold does not automatically load `.env`. For future database connections from the host, use `localhost` and the published port.
+Alternatively, with the Node.js version specified in `.nvmrc`, run `npm ci`, `npm run dev`, and `npm run check` on the host. The entry point loads `.env` when present. For future database connections from the host, use `localhost` and the published port.
 
-The current HTTP configuration accepts `NODE_ENV` (`development`, `test`, `production`), `HOST` (default `0.0.0.0`), `PORT` (default `3000`), and `SHUTDOWN_TIMEOUT_MS` (default `10000`).
+The Express entry point listens on `0.0.0.0` and uses `PORT`, which defaults to `3000`. The configuration module validates `NODE_ENV`, `HOST`, `PORT`, and `SHUTDOWN_TIMEOUT_MS` for future wiring.
 
 ## Validation and roadmap
 
 The current suite covers configuration and HTTP behavior for `/health` and unknown routes. CI runs installation from the lockfile, type checks, lint, dependency checks, tests with coverage, the TypeScript build, npm audit, and the production image build.
 
-The planned strategy adds tests against real PostgreSQL for transactions, migrations, locks, and constraints; API tests for permissions, tenant isolation, and idempotency; concurrency tests for numbering and payments; and contract tests for SDI and preservation. The coverage target is at least 85% for `Domain/` and `Application/` once implemented.
+The planned strategy adds tests against real PostgreSQL for transactions, migrations, locks, and constraints, API tests for permissions, tenant isolation, and idempotency, concurrency tests for numbering and payments, and contract tests for SDI and preservation. The coverage threshold is 85% each for domain and application code in the modules.
 
 Development proceeds from HTTP and persistence to identity and tenant isolation, contacts, accounting, invoicing, payments, background processing, SDI and preservation, recurring invoices and reports, and security and audit. Release preparation will be planned separately.
 
@@ -180,7 +167,7 @@ The repository requires the following GitHub settings:
 - `main` requires a pull request, including for administrators; direct pushes, force pushes, and branch deletion are prohibited.
 - The GitHub Actions checks `check` and `docker` must pass. Branches must be up to date with `main` before merging.
 - No minimum approval count is configured, allowing the owner to work alone; pull requests and required checks remain mandatory.
-- Squash merge is the only enabled merge method. GitHub automatically deletes merged head branches.
+- Squash merge is the only enabled merge method. GitHub retains merged head branches for reference.
 
 Repository administrators can inspect these settings under **Settings → Branches → main** and **Settings → General → Pull Requests**. After pushing a feature branch, verify that its PR lists both checks as required and enables merging only after they pass.
 
@@ -192,7 +179,7 @@ Detailed planning documents are maintained locally under `docs/`, which is curre
 
 The initial decisions are summarized here so that a fresh checkout remains self-contained:
 
-- **Express, Prisma, and PostgreSQL:** use established HTTP and persistence tools while retaining business invariants and transaction boundaries in application code and the database. Keep framework and ORM types outside Domain and Application. Express and Prisma integration is planned; PostgreSQL is already configured.
+- **Express, Prisma, and PostgreSQL.** Express serves the scaffold. Prisma remains Quadrevo's planned ORM within the modular Node.js layout. Business invariants and transaction boundaries stay in application code and PostgreSQL.
 - **Node.js 26 and TypeScript 6:** keep the runtime aligned across `.nvmrc`, package engines, Docker, and CI. Use strict TypeScript with ESM/NodeNext and the committed lockfile. Defer a compiler major upgrade until the lint toolchain supports the selected release and repository checks pass together.
 - **One branch and PR per functional goal:** use descriptive English names, Conventional Commits with optional functional scopes, required CI checks, and squash merge. Only the owner creates commits and pushes; internal planning identifiers stay out of branch names and code comments.
 
