@@ -1,6 +1,6 @@
 import express  from "express";
-import { listUsers } from "./ListUsersRoute.ts";
-import { userId } from "./UserRoute.ts";
+import { listUsers } from "./users.controller.ts";
+import { userId } from "./users.detail.controller.ts";
 
 const router = express.Router();
 

@@ -1,7 +1,7 @@
 import express, { type Express } from 'express';
-import { AppError } from './Exception/AppError.ts';
-import router from './Router.ts';
-import errorHandler from './Middleware/ErrorHandler.ts';
+import { AppError } from './core/errors/app-error.ts';
+import router from './routes/v1.ts';
+import errorHandler from './middlewares/error-handler.ts';
 
 const app: Express = express();
 

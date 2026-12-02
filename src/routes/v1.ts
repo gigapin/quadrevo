@@ -1,5 +1,5 @@
 import express, { type Request, type Response, type NextFunction } from 'express';
-import { UserRouter } from '../Interface/Http/Routes/Users/UsersRouter.ts' 
+import { UserRouter } from '../modules/users/users.routes.ts';
 
 const router = express.Router();
 

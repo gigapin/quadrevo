@@ -1,6 +1,6 @@
 import 'dotenv/config'
-import app from './Kernel/ExpressApp.ts'
-import { loadConfig } from './bootstrap.ts'
+import app from './app.ts'
+import { loadConfig } from './config/config.ts'
 
 const { http } = loadConfig(process.env)
 

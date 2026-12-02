@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express';
-import { AppError } from '../../../../Kernel/Exception/AppError.ts';
+import { AppError } from '../../core/errors/app-error.ts';
 
 export const userId = (req: Request, res: Response) => {
   const id = Number(req.params.id);

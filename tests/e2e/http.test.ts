@@ -4,9 +4,9 @@ import type { AddressInfo } from 'node:net';
 import express, { type ErrorRequestHandler } from 'express';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import app from '../../src/Kernel/ExpressApp.ts';
-import { AppError } from '../../src/Kernel/Exception/AppError.ts';
-import errorHandler from '../../src/Kernel/Middleware/ErrorHandler.ts';
+import app from '../../src/app.ts';
+import { AppError } from '../../src/core/errors/app-error.ts';
+import errorHandler from '../../src/middlewares/error-handler.ts';
 
 const fixtures = express();
 const lateError = new Error('Failure during response');

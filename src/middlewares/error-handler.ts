@@ -1,6 +1,6 @@
 import type { ErrorRequestHandler } from 'express';
 import { ZodError } from 'zod';
-import { AppError } from '../Exception/AppError.ts';
+import { AppError } from '../core/errors/app-error.ts';
 
 function toAppError(error: unknown): AppError {
   if (error instanceof AppError) {
