@@ -1,6 +1,6 @@
 import { type Request, type Response, type NextFunction } from 'express';
 import type { ErrorRequestHandler, RequestHandler } from "express";
-import { NotFoundError, AppError, NotAuthorizedError } from '../../utils/errors.ts';
+import { NotFoundError, AppError, NotAuthorizedError } from '../core/errors/app-error.ts';
 
 export const notAuthorized: RequestHandler = (req: Request, res: Response) => {
     res.status(401)

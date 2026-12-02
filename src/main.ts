@@ -1,5 +1,5 @@
 import 'dotenv/config';
-import app from './Kernel/ExpressApp.ts';
+import app from './app.ts';
 
 const port = Number(process.env.PORT ?? 3000);
 

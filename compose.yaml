@@ -7,7 +7,7 @@ services:
       target: dev
     # Run tsx directly (without npm) so SIGTERM reaches the process for a clean shutdown.
     # Inspector listens on 0.0.0.0 inside the container; its port is published only on host address 127.0.0.1.
-    command: ["node_modules/.bin/tsx", "watch", "--inspect=0.0.0.0:9229", "src/server.ts"]
+    command: ["node_modules/.bin/tsx", "watch", "--inspect=0.0.0.0:9229", "src/main.ts"]
     env_file:
       - path: .env
         required: false

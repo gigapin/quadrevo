@@ -9,14 +9,15 @@
 
 ## Project Structure & Module Organization
 
-Quadrevo provides an initial TypeScript scaffold; only `GET /health` is implemented. Express, Prisma, and business features are planned.
+Quadrevo provides an Express 5 scaffold with `GET /health` and a placeholder `GET /api/v1/users`. Prisma and business features are planned.
 
-- `src/server.ts`: HTTP startup and shutdown; `src/bootstrap.ts`: validated configuration and composition root.
-- `src/Kernel/`: HTTP infrastructure. Planned layers include `Domain`, `Application`, `Infrastructure`, `Interface`, and `Support`; empty directories may be absent from Git.
-- `tests/Unit/` and `tests/Api/`: existing tests. Database initialization lives in `docker/postgres/init/`; CI lives in `.github/workflows/ci.yml`.
+- `src/main.ts` starts the API. `src/app.ts` defines the Express app, `src/config/` validates the environment, and `src/routes/` aggregates versioned routes.
+- `src/modules/` groups business code by feature. `src/core/` contains shared code and `src/middlewares/` holds reusable HTTP middleware.
+- The planned `src/container.ts` wires dependencies in `src/infrastructure/` and the business modules. Prisma configuration, schema, and migrations belong in `prisma.config.ts` and `prisma/`.
+- HTTP tests live in `tests/e2e/`. Database initialization lives in `docker/postgres/init/` and CI lives in `.github/workflows/ci.yml`.
 - `dist/`, `coverage/`, and local planning documents in `docs/` are ignored. No frontend assets.
 
-Keep Domain independent of frameworks and other application layers. Application depends on Domain and its own ports; adapters implement those ports. Check boundaries with dependency-cruiser.
+Keep domain code independent of frameworks and outer layers. Use cases depend on domain code and ports implemented by adapters. Modules use each other's public `index.ts` entry points. Check boundaries with dependency-cruiser.
 
 ## Build, Test, and Development Commands
 
@@ -32,11 +33,11 @@ For host development, use `npm ci`, `npm run dev`, and `npm run check`.
 
 ## Coding Style & Naming Conventions
 
-Write repository content, comments, messages, commits, and PRs in English. Follow existing two-space indentation, single quotes, and semicolons. Use strict TypeScript, explicit ESM relative import extensions (`.ts` or `.js`), and explicit type imports. The compiler rewrites TypeScript import extensions to JavaScript extensions during builds. Match PascalCase class/module names and camelCase functions/variables. Validate external input with Zod. ESLint enforces typed rules; agree on new dependencies before adding them.
+Write repository content, comments, messages, commits, and PRs in English. Follow existing two-space indentation, single quotes, and semicolons. Use strict TypeScript, explicit ESM relative import extensions (`.ts` or `.js`), and explicit type imports. The compiler rewrites TypeScript import extensions to JavaScript extensions during builds. Use lowercase file and directory names, PascalCase for classes, and camelCase for functions and variables. Validate external input with Zod. ESLint enforces typed rules. Agree on new dependencies before adding them.
 
 ## Testing Guidelines
 
-Name Vitest files `*.test.ts` under `tests/`. API tests use a real HTTP server on an ephemeral port. Add behavior-focused tests for functional changes. Coverage thresholds require 85% for lines, functions, branches, and statements in Domain and Application. Future persistence tests should use real PostgreSQL for constraints and concurrency.
+Name Vitest files `*.test.ts`. Place unit tests next to their source files and integration and end-to-end tests under `tests/`. The existing HTTP tests use a real server on an ephemeral port. Add behavior-focused tests for functional changes. Coverage thresholds require 85% for lines, functions, branches, and statements in the modules' domain and application code. Future persistence tests should use real PostgreSQL for constraints and concurrency.
 
 ## Commit & Pull Request Guidelines
 
@@ -44,4 +45,4 @@ History includes: `first commit` and a `docs:` commit. Follow the documented Con
 
 ## Configuration
 
-Copy `.env.example` to `.env` for local overrides; never commit secrets. Host execution does not automatically load `.env`. `make reset` deletes database and dependency volumes.
+Copy `.env.example` to `.env` for local overrides and keep secrets out of Git. The API entry point loads `.env` when present. `make reset` deletes database and dependency volumes.
