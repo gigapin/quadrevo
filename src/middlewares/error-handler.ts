@@ -1,29 +1,37 @@
-import { type Request, type Response, type NextFunction } from 'express';
-import type { ErrorRequestHandler, RequestHandler } from "express";
-import { NotFoundError, AppError, NotAuthorizedError } from '../core/errors/app-error.ts';
+import type { ErrorRequestHandler } from 'express';
+import { ZodError } from 'zod';
+import { AppError } from '../core/errors/app-error.ts';
 
-export const notAuthorized: RequestHandler = (req: Request, res: Response) => {
-    res.status(401)
-    throw new NotAuthorizedError(`Resource ${req.path} is not authorized`)
-}
+function toAppError(error: unknown): AppError {
+  if (error instanceof AppError) {
+    return error;
+  }
 
-export const notFound: RequestHandler = (req: Request, res: Response) => {
-    res.status(404)
-    throw new NotFoundError(`Route ${req.method} ${req.path} not found`)
-}
+  if (error instanceof ZodError) {
+    return new AppError('validation');
+  }
 
-const errorHandler: ErrorRequestHandler = 
-(err: Error, req: Request, res: Response, next: NextFunction): void => {
-    if (res.headersSent) {
-        next(err)
+  if (error instanceof Error && 'type' in error) {
+    if (error.type === 'entity.parse.failed') {
+      return new AppError('malformed-json');
     }
-    
-    if (err instanceof AppError) {
-        res.status(err.statusCode).json({
-            message: err.message,
-            status: err.statusCode
-        })
+
+    if (error.type === 'entity.too.large') {
+      return new AppError('body-too-large');
     }
+  }
+
+  return new AppError('unknown-error');
 }
 
-export default errorHandler
+const errorHandler: ErrorRequestHandler = (error: unknown, req, res, next) => {
+  if (res.headersSent) {
+    next(error);
+    return;
+  }
+
+  const problem = toAppError(error);
+  res.status(problem.status).type('application/problem+json').json(problem.toJson(req.path));
+};
+
+export default errorHandler;

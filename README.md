@@ -6,7 +6,7 @@ This README summarizes the initial scope and explains how to run the available s
 
 ## Current status
 
-The Express 5 scaffold serves `GET /health` and a placeholder `GET /api/v1/users`. Unknown routes return a JSON 404. The existing HTTP tests still exercise the original native server, and unit tests cover Zod environment validation.
+The Express 5 scaffold serves `GET /health` and placeholder routes at `POST /api/v1/users` and `GET /api/v1/users/:id`. HTTP errors use Problem Details. The HTTP tests exercise Express, and unit tests cover Zod environment validation.
 
 Prisma, authentication, business features, and the production HTTP lifecycle are planned. PostgreSQL and Mailpit are configured for local development.
 
@@ -48,7 +48,7 @@ Provider acceptance, SDI outcomes, payment, and preservation have separate state
 | Area | Current foundation | Planned evolution |
 |---|---|---|
 | Runtime | Node.js `26.13.1`, TypeScript `6.0.3`, ESM, npm, `tsx`, and `dotenv` | Versions kept aligned across `.nvmrc`, package metadata, Docker, and CI |
-| HTTP | Express 5 with health and placeholder users routes | Helmet, `cors`, `express-rate-limit` with a Redis store, Problem Details, and OpenAPI 3.1 generated from Zod |
+| HTTP | Express 5 with health, placeholder users routes, and Problem Details | Helmet, `cors`, `express-rate-limit` with a Redis store, and OpenAPI 3.1 generated from Zod |
 | Validation and observability | Zod environment validation | Pino with `pino-http`, request IDs, and OpenTelemetry |
 | Persistence | PostgreSQL `18.7` in Docker | Prisma ORM 7, PostgreSQL adapter, and reviewed migrations |
 | Jobs and integrations | Docker Compose and Mailpit | BullMQ on Redis, worker processes, and external HTTP adapters using native `fetch` with Cockatiel |
@@ -64,8 +64,8 @@ Quadrevo follows a modular monolith layout. Each business module groups its HTTP
 | `src/main.ts`, `src/app.ts` | API entry point and Express app without a listener |
 | `src/config/` | Environment validation and its unit tests |
 | `src/routes/`, `src/middlewares/` | Versioned route aggregation and shared HTTP middleware |
-| `src/modules/` | Business modules, currently the placeholder users route |
-| `src/core/`, `tests/e2e/` | Shared helpers and HTTP tests, including the native server used by the existing health suite |
+| `src/modules/` | Business modules, currently the placeholder users routes |
+| `src/core/`, `tests/e2e/` | Shared helpers and end-to-end Express tests |
 | `src/container.ts`, `src/infrastructure/`, `src/jobs/`, `src/worker.ts` | Planned wiring, adapters, job processors, and worker entry point |
 | `prisma/`, `prisma.config.ts`, `scripts/` | Planned schema, migrations, Prisma CLI configuration, and operational scripts |
 | `docker/postgres/init/` | Test database initialization |
@@ -144,11 +144,11 @@ Inside containers, connections use the service names `postgres` and `mailpit`. D
 
 Alternatively, with the Node.js version specified in `.nvmrc`, run `npm ci`, `npm run dev`, and `npm run check` on the host. The entry point loads `.env` when present. For future database connections from the host, use `localhost` and the published port.
 
-The Express entry point listens on `0.0.0.0` and uses `PORT`, which defaults to `3000`. The configuration module validates `NODE_ENV`, `HOST`, `PORT`, and `SHUTDOWN_TIMEOUT_MS` for future wiring.
+The Express entry point uses validated `HOST` and `PORT` values, which default to `0.0.0.0` and `3000`. The configuration module also validates `NODE_ENV` and `SHUTDOWN_TIMEOUT_MS`.
 
 ## Validation and roadmap
 
-The current suite covers configuration and HTTP behavior for `/health` and unknown routes. CI runs installation from the lockfile, type checks, lint, dependency checks, tests with coverage, the TypeScript build, npm audit, and the production image build.
+The current suite covers configuration, Express health, and Problem Details responses. CI runs installation from the lockfile, type checks, lint, dependency checks, tests with coverage, the TypeScript build, npm audit, and the production image build.
 
 The planned strategy adds tests against real PostgreSQL for transactions, migrations, locks, and constraints, API tests for permissions, tenant isolation, and idempotency, concurrency tests for numbering and payments, and contract tests for SDI and preservation. The coverage threshold is 85% each for domain and application code in the modules.
 

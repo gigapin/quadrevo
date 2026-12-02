@@ -1,23 +1,39 @@
+const problems = {
+  'malformed-json': { status: 400, title: 'Malformed JSON' },
+  'not-authorized': { status: 401, title: 'Unauthorized' },
+  forbidden: { status: 403, title: 'Forbidden' },
+  'not-found': { status: 404, title: 'Not Found' },
+  conflict: { status: 409, title: 'Conflict' },
+  'body-too-large': { status: 413, title: 'Request Body Too Large' },
+  validation: { status: 422, title: 'Validation Failed' },
+  'unknown-error': { status: 500, title: 'Internal Server Error' },
+} as const;
+
+const problemBaseUri = 'https://quadrevo.it/probs';
+
+type ProblemType = keyof typeof problems;
+
 export class AppError extends Error {
-    constructor(
-        message: string,
-        public readonly statusCode = 500,
-        public readonly code = "INTERNAL_ERROR",
-        public readonly details?: unknown, 
-    )  {
-        super(message);
-        this.name = new.target.name;
-    }
-}
+  override readonly name = 'AppError';
+  readonly status: number;
+  readonly type: string;
+  readonly title: string;
 
-export class NotFoundError extends AppError {
-    constructor(message = "Resource not found") {
-        super(message, 404, "NOT FOUND");
-    }
-}
+  constructor(problem: ProblemType, readonly detail?: string) {
+    const { status, title } = problems[problem];
+    super(detail ?? title);
+    this.status = status;
+    this.type = `${problemBaseUri}/${problem}`;
+    this.title = title;
+  }
 
-export class NotAuthorizedError extends AppError {
-    constructor(message = "Resource not authorized") {
-        super(message, 401, "NOT AUTHORIZED");
-    }
+  toJson(instance: string) {
+    return {
+      type: this.type,
+      title: this.title,
+      status: this.status,
+      ...(this.detail !== undefined && { detail: this.detail }),
+      instance,
+    };
+  }
 }
